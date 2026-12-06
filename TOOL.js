@@ -4,7 +4,7 @@
   var createUI = false;
 
   // Phiên bản của chương trình
-  const VERSION = "2.17.7";
+  const VERSION = "2.17.8";
 
   /*var Jqu = document.createElement("script");
   Jqu.setAttribute("src", "https://code.jquery.com/jquery-3.7.1.min.js");
@@ -201,6 +201,7 @@
       // "giaDuoiChuongTrinhShopee": giaDuoiChuongTrinhShopee,
       // //"keoPhanLoaiShopee": keoPhanLoaiShopee,
       // //"batKhuyenMaiShopee": batKhuyenMaiShopee,
+
       // // --- TIKTOK
       "giaDuoiTiktok": giaDuoiTiktok,
       "saoChepFlashSaleTiktok": saoChepFlashSaleTiktok,
@@ -215,10 +216,12 @@
       "layPhanLoaiTiktok": layPhanLoaiTiktok,
       // "tgFlashSaleTiktok": tgFlashSaleTiktok,
       // "ktraKhuyenMaiTiktok": ktraKhuyenMaiTiktok,
+
       // // --- SAPO
       "lienKetSKUSapo": lienKetSKUSapo,
       "hienThiThemDSSapo": hienThiThemDSSapo,
       // "kiemTraTonSapo": kiemTraTonSapo,
+
       // // -- LAZADA
       "giaDuoiLazada": giaDuoiLazada,
       "themPhanLoaiLazada": themPhanLoaiLazada,
@@ -229,6 +232,7 @@
       "chuanHoaSKULazada": chuanHoaSKULazada,
       "layPhanLoaiLazada": layPhanLoaiLazada,
       // "ktraGiaChuongTrinhKMLazada": ktraGiaChuongTrinhKMLazada,
+
       // //-- KHÁC
       "splitExcelFile": splitExcelFile,
       "mergeExcelFile": mergeExcelFile,
@@ -2413,17 +2417,17 @@
 
 							<!-- TikTok -->
 							<optgroup label="TikTok">
-								<option data-func="giaDuoiTiktok">Cập Nhật Giá Đuôi</option>
-								<option data-func="flashSaleTiktok">Flash Sale</option>
-								<option data-func="saoChepFlashSaleTiktok" data-layout="saoChepFlashSaleTiktokLayout">Sao Chép Chương Trình Flash Sale</option>
-								<option data-func="kiemTraMaPhanLoaiTiktok">Hiển Thị Mã Phân Loại</option>
-								<option data-func="chinhSuaKhuyenMaiTiktok" data-layout="chinhSuaKhuyenMaiTiktokLayout">Chỉnh Sửa Chương Trình Khuyến Mãi</option>
-								<option data-func="themPhanLoaiTiktok" data-layout="themPhanLoaiTikTokLayout">Thêm Phân Loại</option>
-								<option data-func="xoaPhanLoaiTiktok" data-layout="xoaPhanLoaiTiktokLayout">Xóa Phân Loại</option>
 								<option data-func="themHinhTheoSKUTiktok" data-layout="themHinhTheoSKUTiktokLayout">Sửa Hình Theo SKU</option>
-                <option data-func="layPhanLoaiTiktok" data-layout="layPhanLoaiTiktokLayout">Lấy Phân Loại</option>
-								<option data-func="layIDSanPhamTiktok" data-layout="layIDSanPhamTiktokLayout">Lấy ID Sản Phẩm</option>
-								<option data-func="suaGiaTheoSKUTiktok" data-layout="suaGiaTheoSKUTiktokLayout">Sửa Giá Theo SKU</option>
+								<option disabled data-func="giaDuoiTiktok">Cập Nhật Giá Đuôi</option>
+								<option disabled data-func="flashSaleTiktok">Flash Sale</option>
+								<option disabled data-func="saoChepFlashSaleTiktok" data-layout="saoChepFlashSaleTiktokLayout">Sao Chép Chương Trình Flash Sale</option>
+								<option disabled data-func="kiemTraMaPhanLoaiTiktok">Hiển Thị Mã Phân Loại</option>
+								<option disabled data-func="chinhSuaKhuyenMaiTiktok" data-layout="chinhSuaKhuyenMaiTiktokLayout">Chỉnh Sửa Chương Trình Khuyến Mãi</option>
+								<option disabled data-func="themPhanLoaiTiktok" data-layout="themPhanLoaiTikTokLayout">Thêm Phân Loại</option>
+								<option disabled data-func="xoaPhanLoaiTiktok" data-layout="xoaPhanLoaiTiktokLayout">Xóa Phân Loại</option>
+                <option disabled data-func="layPhanLoaiTiktok" data-layout="layPhanLoaiTiktokLayout">Lấy Phân Loại</option>
+								<option disabled data-func="layIDSanPhamTiktok" data-layout="layIDSanPhamTiktokLayout">Lấy ID Sản Phẩm</option>
+								<option disabled data-func="suaGiaTheoSKUTiktok" data-layout="suaGiaTheoSKUTiktokLayout">Sửa Giá Theo SKU</option>
 								<option disabled data-func="ktraKhuyenMaiTiktok" data-layout="ktraKhuyenMaiTiktokLayout">Kiểm Tra Văng Khuyến Mãi</option>
 							</optgroup>
 
@@ -6117,12 +6121,7 @@
     }
 
 
-    async function saveBatchDataByParts({
-      productIds = [],
-      variantLines = [],
-      files = [],
-      inputMap = []
-    }) {
+    async function saveBatchDataByParts({productIds = [], variantLines = [], files = [], inputMap = []}) {
       // 1. Lưu ID sản phẩm
       sessionStorage.setItem("batchProductIds", JSON.stringify(productIds));
 
@@ -9406,23 +9405,25 @@
       boxLogging(`Tìm thấy ${mappingData.length} biến thể SKU có ảnh cần thêm/sửa trên sàn.`, [], ["blue"]);
 
       // **Bước 2: Lặp qua từng container biến thể trên UI và xử lý ảnh (xóa trước, thêm sau)**
-      const variantImageContainers = $("#sale_properties .space-y-12 div > div:nth-child(3) > div:nth-child(1) > div[role='button']");
+      // const variantImageContainers = $("#sale_properties.space-y-12 div > div:nth-child(3) > div:nth-child(1) > div[role='button']");
+      // const variantImageContainers = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell div[^='_iconUploadContainer'] .core-space-item:nth-child(2)");
+      const variantImageContainers = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell span.core-table-cell-wrap-value > div:nth-child(1)");
 
       if (variantImageContainers.length === 0) {
         boxLogging("Không tìm thấy các khối UI để tải ảnh biến thể. Đảm bảo bạn đang ở phần 'Thuộc tính bán hàng' và các biến thể đã được tạo.", [], ["red"]);
         boxToast("Không tìm thấy UI upload ảnh!", "error");
         return;
-        ``
       }
 
       let processedCount = 0;
 
       for (let i = 0; i < variantImageContainers.length; i++) {
         const currentVariantContainer = variantImageContainers.eq(i);
-        const imgBox = currentVariantContainer.find("> div div > div.mr-12"); // Container chứa ảnh hiện tại
-        const nameInputForVariant = currentVariantContainer.find("> div div > div.w-full.overflow-hidden").find("input"); // Input chứa tên biến thể
+        const imgBox = currentVariantContainer.find("div[class ^= '_iconUploadContainer']"); // Container chứa ảnh hiện tại
+        const nameInputForVariant = currentVariantContainer.find("p span").first(); // Input chứa tên biến thể
+        const currentSKU = currentVariantContainer.parent().parent().parent().parent().find("td:nth-child(4) input").val();
 
-        if (nameInputForVariant.length === 0 || !nameInputForVariant.val()) {
+        if (nameInputForVariant.length === 0 || !nameInputForVariant.text()) {
           boxLogging(`Cảnh báo: Không tìm thấy input tên biến thể hoặc giá trị rỗng cho container ${i}. Bỏ qua.`, [], ["yellow"]);
           continue;
         }
@@ -9433,7 +9434,7 @@
         // Tìm trong mappingData đã được lọc (chỉ chứa các SKU có trên sàn và có ảnh)
         for (let j = 0; j < mappingData.length; j++) {
           // So sánh tên biến thể trên UI với tên biến thể trong mappingData
-          if (currentVariantName.includes(mappingData[j].name)) {
+          if (currentSKU.includes(mappingData[j].sku)) {
             foundMapping = mappingData[j];
             break;
           }
@@ -9461,7 +9462,7 @@
             boxLogging(`Đang chuẩn bị xóa ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy])...`, [`${skuToProcess}`], ["orange"]);
 
             // Di chuột vào ảnh để hiển thị nút xóa
-            simulateReactEvent(imgBox.find("> div > div"), "mouseenter");
+            simulateReactEvent(imgBox.find("img"), "mouseenter");
             // await delay(400); // Chờ nút xóa hiện ra (điều chỉnh nếu cần)
 
             var delButton = imgBox.find(".core-space .core-space-item").eq(1);
@@ -9481,9 +9482,11 @@
             boxLogging(`Không có ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]) để xóa.`, [`${skuToProcess}`], ["gray"]);
           }
 
+          await delay(500);
+
           // **THAO TÁC THÊM ẢNH MỚI (CHỈ THỰC HIỆN SAU KHI ĐẢM BẢO CÓ INPUT)**
           // Tìm lại input[type="file"] sau khi ảnh cũ đã được xóa (nếu có)
-          const imgInputTiktok = imgBox.find(".core-upload input[type='file']")[0];
+          const imgInputTiktok = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell span.core-table-cell-wrap-value > div:nth-child(1)").eq(i).find(".core-upload.core-upload-type-picture-card input[type='file']")[0];
 
           if (!imgInputTiktok) {
             boxLogging(`Lỗi: Không tìm thấy input upload ảnh cho biến thể "${currentVariantName}" (SKU: ${skuToProcess}) sau khi xóa ảnh cũ (nếu có).`, [`${currentVariantName}`, `${skuToProcess}`], ["red"]);
@@ -9511,6 +9514,10 @@
 
           // await delay(100); // Rất quan trọng: Chờ ảnh tải lên và hiển thị đầy đủ
           processedCount++;
+
+          // waitForElement($("body"), ".core-modal-content", (el) => {
+          //   simulateReactEvent($(el).find("div div:nth-child(3) button:nth-child(2)"), "click");
+          // })
 
         } else {
           // Trường hợp này xảy ra khi biến thể trên UI (currentVariantName)
