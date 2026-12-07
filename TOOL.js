@@ -4,7 +4,7 @@
   var createUI = false;
 
   // Phiên bản của chương trình
-  const VERSION = "2.17.8";
+  const VERSION = "2.0.0";
 
   /*var Jqu = document.createElement("script");
   Jqu.setAttribute("src", "https://code.jquery.com/jquery-3.7.1.min.js");
@@ -9421,7 +9421,7 @@
         const currentVariantContainer = variantImageContainers.eq(i);
         const imgBox = currentVariantContainer.find("div[class ^= '_iconUploadContainer']"); // Container chứa ảnh hiện tại
         const nameInputForVariant = currentVariantContainer.find("p span").first(); // Input chứa tên biến thể
-        const currentSKU = currentVariantContainer.parent().parent().parent().parent().find("td:nth-child(4) input").val();
+        const currentSKU = currentVariantContainer.parent().parent().parent().parent().find("td:nth-last-child(2) input").val();
 
         if (nameInputForVariant.length === 0 || !nameInputForVariant.text()) {
           boxLogging(`Cảnh báo: Không tìm thấy input tên biến thể hoặc giá trị rỗng cho container ${i}. Bỏ qua.`, [], ["yellow"]);
