@@ -2417,8 +2417,8 @@
 
 							<!-- TikTok -->
 							<optgroup label="TikTok">
+								<option data-func="giaDuoiTiktok">Cập Nhật Giá Đuôi</option>
 								<option data-func="themHinhTheoSKUTiktok" data-layout="themHinhTheoSKUTiktokLayout">Sửa Hình Theo SKU</option>
-								<option disabled data-func="giaDuoiTiktok">Cập Nhật Giá Đuôi</option>
 								<option disabled data-func="flashSaleTiktok">Flash Sale</option>
 								<option disabled data-func="saoChepFlashSaleTiktok" data-layout="saoChepFlashSaleTiktokLayout">Sao Chép Chương Trình Flash Sale</option>
 								<option disabled data-func="kiemTraMaPhanLoaiTiktok">Hiển Thị Mã Phân Loại</option>
