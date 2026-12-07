@@ -4,7 +4,7 @@
   var createUI = false;
 
   // Phiên bản của chương trình
-  const VERSION = "2.17.9";
+  const VERSION = "2.17.10";
 
   /*var Jqu = document.createElement("script");
   Jqu.setAttribute("src", "https://code.jquery.com/jquery-3.7.1.min.js");
@@ -9359,15 +9359,27 @@
 
       kiemTraMaPhanLoaiTiktok();
 
-      if (Object.keys(inputMap).length === 0) {
+      if (!inputMap || Object.keys(inputMap).length === 0) {
         boxLogging("Chưa có hình ảnh nào được nạp vào bộ nhớ. Vui lòng chọn thư mục ảnh trước.", [], ["red"]);
         boxToast("Chưa có ảnh! Vui lòng chọn thư mục ảnh.", "error");
         return;
       }
 
-      const mappingData = []; // Lưu trữ thông tin SKU/Name của các biến thể CÓ TRÊN SÀN VÀ CÓ ẢNH TƯƠNG ỨNG
+      // Helper nội bộ: chờ đến khi điều kiện thỏa mãn hoặc hết timeout
+      const choDieuKien = async (dieuKienFn, timeoutMs = 4000, chuKyMs = 150) => {
+        const batDau = Date.now();
+        while (Date.now() - batDau < timeoutMs) {
+          try {
+            if (await dieuKienFn()) return true;
+          } catch (_) {
+            // Bỏ qua lỗi tạm thời khi DOM đang cập nhật
+          }
+          await delay(chuKyMs);
+        }
+        return false;
+      };
 
-      // **Bước 1: Thu thập thông tin các SKUs và tên biến thể từ bảng sản phẩm (tab SKU List)**
+      // **Bước 1: Thu thập thông tin SKU và tên biến thể từ bảng sản phẩm (tab SKU List)**
       const tableRows = $(".core-table-content-inner table tbody tr");
       if (tableRows.length === 0) {
         boxLogging("Không tìm thấy bảng SKU biến thể để lấy thông tin. Đảm bảo bạn đang ở trang quản lý biến thể sản phẩm.", [], ["red"]);
@@ -9376,15 +9388,17 @@
       }
 
       boxLogging(`Đang thu thập thông tin SKU từ ${tableRows.length} hàng biến thể trên sàn...`, [], ["blue"]);
+      const mappingData = [];
+
       for (let i = 0; i < tableRows.length; i++) {
         const row = tableRows.eq(i);
         const nameBox = row.find("td").eq(0).find("p").eq(0);
         const idElement = row.find("td").eq(0).find("p").eq(1).find(".copyable");
-        const skuInput = row.find("td").find(`input#skus${idElement.text().trim()}`);
+        const rowId = idElement.text().trim();
+        const skuInput = rowId ? row.find(`td input#skus${rowId}`) : $();
 
         if (skuInput.length > 0 && skuInput.val()) {
           const skuValue = skuInput.val().trim().toUpperCase();
-          // CHỈ THÊM VÀO MAPPINGDATA NẾU SKU NÀY CÓ TRÊN SÀN VÀ CÓ FILE ẢNH TƯƠNG ỨNG
           if (inputMap[skuValue]) {
             mappingData.push({
               name: nameBox.text().trim(),
@@ -9404,10 +9418,9 @@
 
       boxLogging(`Tìm thấy ${mappingData.length} biến thể SKU có ảnh cần thêm/sửa trên sàn.`, [], ["blue"]);
 
-      // **Bước 2: Lặp qua từng container biến thể trên UI và xử lý ảnh (xóa trước, thêm sau)**
-      // const variantImageContainers = $("#sale_properties.space-y-12 div > div:nth-child(3) > div:nth-child(1) > div[role='button']");
-      // const variantImageContainers = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell div[^='_iconUploadContainer'] .core-space-item:nth-child(2)");
-      const variantImageContainers = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell span.core-table-cell-wrap-value > div:nth-child(1)");
+      // **Bước 2: Lặp qua từng container biến thể trên UI và xử lý tuần tự (xóa trước, thêm sau)**
+      const containerSelector = ".core-table-tr .core-table-td:nth-child(1) .core-table-cell span.core-table-cell-wrap-value > div:nth-child(1)";
+      const variantImageContainers = $(containerSelector);
 
       if (variantImageContainers.length === 0) {
         boxLogging("Không tìm thấy các khối UI để tải ảnh biến thể. Đảm bảo bạn đang ở phần 'Thuộc tính bán hàng' và các biến thể đã được tạo.", [], ["red"]);
@@ -9419,113 +9432,125 @@
 
       for (let i = 0; i < variantImageContainers.length; i++) {
         const currentVariantContainer = variantImageContainers.eq(i);
-        const imgBox = currentVariantContainer.find("div[class ^= '_iconUploadContainer']"); // Container chứa ảnh hiện tại
-        const nameInputForVariant = currentVariantContainer.find("p span").first(); // Input chứa tên biến thể
-        const currentSKU = currentVariantContainer.parent().parent().parent().parent().find("td:nth-last-child(2) input").val();
+        const imgBox = currentVariantContainer.find("div[class ^= '_iconUploadContainer']");
+        const nameElForVariant = currentVariantContainer.find("p span").first();
+        const rawSku = currentVariantContainer.parent().parent().parent().parent().find("td:nth-last-child(2) input").val();
+        const currentSKU = typeof rawSku === "string" ? rawSku.trim().toUpperCase() : "";
 
-        if (nameInputForVariant.length === 0 || !nameInputForVariant.text()) {
-          boxLogging(`Cảnh báo: Không tìm thấy input tên biến thể hoặc giá trị rỗng cho container ${i}. Bỏ qua.`, [], ["yellow"]);
+        if (nameElForVariant.length === 0 || !nameElForVariant.text().trim()) {
+          boxLogging(`Cảnh báo: Không tìm thấy tên biến thể hoặc giá trị rỗng cho container ${i}. Bỏ qua.`, [], ["yellow"]);
+          await delay(200);
           continue;
         }
 
-        const currentVariantName = nameInputForVariant.val().trim();
-        let foundMapping = null;
+        const currentVariantName = nameElForVariant.text().trim();
+        const foundMapping = mappingData.find((item) => currentSKU.includes(item.sku)) || null;
 
-        // Tìm trong mappingData đã được lọc (chỉ chứa các SKU có trên sàn và có ảnh)
-        for (let j = 0; j < mappingData.length; j++) {
-          // So sánh tên biến thể trên UI với tên biến thể trong mappingData
-          if (currentSKU.includes(mappingData[j].sku)) {
-            foundMapping = mappingData[j];
-            break;
-          }
-        }
-
-        if (foundMapping) {
-          const skuToProcess = foundMapping.sku;
-          const fileInputEl = inputMap[skuToProcess].get(0); // Lấy phần tử input file giả lập
-
-          // Kiểm tra lại file ảnh có sẵn trong inputMap không (phòng trường hợp lỗi logic mappingData)
-          if (!fileInputEl || !fileInputEl.files || fileInputEl.files.length === 0) {
-            boxLogging(`Lỗi: Không tìm thấy file ảnh cho SKU [copy]${skuToProcess}[/copy] trong bộ nhớ. Bỏ qua.`, [`${skuToProcess}`], ["red"]);
-            currentVariantContainer.css("background", "red");
-            // await delay(500); 
-            continue;
-          }
-          const file = fileInputEl.files[0];
-          const dt = new DataTransfer();
-          dt.items.add(file);
-
-          // **THAO TÁC XÓA ẢNH CŨ (ƯU TIÊN HÀNG ĐẦU)**
-          // Kiểm tra xem có ảnh đang hiển thị trong container này không
-          const existingImagePreview = imgBox.find("img");
-          if (existingImagePreview.length > 0) {
-            boxLogging(`Đang chuẩn bị xóa ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy])...`, [`${skuToProcess}`], ["orange"]);
-
-            // Di chuột vào ảnh để hiển thị nút xóa
-            simulateReactEvent(imgBox.find("img"), "mouseenter");
-            // await delay(400); // Chờ nút xóa hiện ra (điều chỉnh nếu cần)
-
-            var delButton = imgBox.find(".core-space .core-space-item").eq(1);
-
-            if (delButton.length > 0) {
-              boxLogging(`Đang click nút xóa cho biến thể "${currentVariantName}"...`, [], ["orange"]);
-              // delButton.get(0).click(); 
-              simulateReactEvent(delButton.find("svg"), "click");
-              // await delay(200); // Rất quan trọng: Chờ ảnh xóa xong và UI cập nhật
-              boxLogging(`Đã xóa ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]).`, [`${skuToProcess}`], ["green"]);
-            } else {
-              boxLogging(`Không tìm thấy nút xóa ảnh cho biến thể "${currentVariantName}". Có thể ảnh đã được xóa hoặc không có.`, [], ["yellow"]);
-            }
-
-
-          } else {
-            boxLogging(`Không có ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]) để xóa.`, [`${skuToProcess}`], ["gray"]);
-          }
-
-          await delay(500);
-
-          // **THAO TÁC THÊM ẢNH MỚI (CHỈ THỰC HIỆN SAU KHI ĐẢM BẢO CÓ INPUT)**
-          // Tìm lại input[type="file"] sau khi ảnh cũ đã được xóa (nếu có)
-          const imgInputTiktok = $(".core-table-tr .core-table-td:nth-child(1) .core-table-cell span.core-table-cell-wrap-value > div:nth-child(1)").eq(i).find(".core-upload.core-upload-type-picture-card input[type='file']")[0];
-
-          if (!imgInputTiktok) {
-            boxLogging(`Lỗi: Không tìm thấy input upload ảnh cho biến thể "${currentVariantName}" (SKU: ${skuToProcess}) sau khi xóa ảnh cũ (nếu có).`, [`${currentVariantName}`, `${skuToProcess}`], ["red"]);
-            currentVariantContainer.css("background", "red");
-            // await delay(500);
-            continue;
-          }
-
-          boxLogging(`Đang thêm ảnh mới cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy])...`, [`${skuToProcess}`], ["blue"]);
-
-          $(nameInputForVariant).get(0).scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-          });;
-
-          imgInputTiktok.files = dt.files; // Gán file vào input
-
-          const changeEvent = new Event("change", {
-            bubbles: true
-          });
-          imgInputTiktok.dispatchEvent(changeEvent);
-
-          currentVariantContainer.css("background", "lightgreen");
-          boxLogging(`Đã thêm ảnh cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]).`, [`${skuToProcess}`], ["green"]);
-
-          // await delay(100); // Rất quan trọng: Chờ ảnh tải lên và hiển thị đầy đủ
-          processedCount++;
-
-          // waitForElement($("body"), ".core-modal-content", (el) => {
-          //   simulateReactEvent($(el).find("div div:nth-child(3) button:nth-child(2)"), "click");
-          // })
-
-        } else {
-          // Trường hợp này xảy ra khi biến thể trên UI (currentVariantName)
-          // không tìm thấy trong mappingData (tức là không có SKU tương ứng hoặc không có ảnh đã nạp)
-          boxLogging(`Biến thể "${currentVariantName}" không có ảnh phù hợp đã nạp. Bỏ qua.`, [`${currentVariantName}`], ["crimson"]);
+        if (!foundMapping) {
+          boxLogging(
+            `Biến thể "${currentVariantName}" (SKU đọc được: "${currentSKU || "trống"}") không có ảnh phù hợp đã nạp. Bỏ qua.`,
+            [`${currentVariantName}`],
+            ["crimson"]
+          );
           currentVariantContainer.css("background", "crimson");
-          // await delay(500); 
+          await delay(200);
+          continue;
         }
+
+        const skuToProcess = foundMapping.sku;
+        const fileInputEl = inputMap[skuToProcess]?.get(0);
+
+        if (!fileInputEl || !fileInputEl.files || fileInputEl.files.length === 0) {
+          boxLogging(`Lỗi: Không tìm thấy file ảnh cho SKU [copy]${skuToProcess}[/copy] trong bộ nhớ. Bỏ qua.`, [`${skuToProcess}`], ["red"]);
+          currentVariantContainer.css("background", "red");
+          await delay(300);
+          continue;
+        }
+
+        const file = fileInputEl.files[0];
+        const dt = new DataTransfer();
+        dt.items.add(file);
+
+        nameElForVariant.get(0)?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+        await delay(300);
+
+        // **Thao tác 1: Xóa ảnh cũ và chờ DOM cập nhật**
+        const existingImagePreview = imgBox.find("img");
+        if (existingImagePreview.length > 0) {
+          boxLogging(`Đang chuẩn bị xóa ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy])...`, [`${skuToProcess}`], ["orange"]);
+
+          simulateReactEvent(existingImagePreview, "mouseenter");
+          await choDieuKien(
+            () => $(containerSelector).eq(i).find("div[class ^= '_iconUploadContainer'] .core-space .core-space-item").length > 1,
+            1500,
+            100
+          );
+
+          const delButton = $(containerSelector).eq(i).find("div[class ^= '_iconUploadContainer'] .core-space .core-space-item").eq(1);
+          if (delButton.length > 0) {
+            boxLogging(`Đang click nút xóa cho biến thể "${currentVariantName}"...`, [], ["orange"]);
+            const delTarget = delButton.find("svg").length > 0 ? delButton.find("svg") : delButton;
+            simulateReactEvent(delTarget, "click");
+
+            const daXoaXong = await choDieuKien(() => {
+              const boxHienTai = $(containerSelector).eq(i).find("div[class ^= '_iconUploadContainer']");
+              const coInputFile = $(containerSelector).eq(i).find("input[type='file']").length > 0;
+              return boxHienTai.find("img").length === 0 || coInputFile;
+            }, 4000, 150);
+
+            boxLogging(
+              daXoaXong
+                ? `Đã xóa ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]).`
+                : `Cảnh báo: Chưa xác nhận xóa xong ảnh cũ cho "${currentVariantName}" sau 4s, tiếp tục thử thêm ảnh mới.`,
+              [`${skuToProcess}`],
+              daXoaXong ? ["green"] : ["yellow"]
+            );
+          } else {
+            boxLogging(`Không tìm thấy nút xóa ảnh cho biến thể "${currentVariantName}". Có thể ảnh đã được xóa hoặc không có.`, [], ["yellow"]);
+          }
+        } else {
+          boxLogging(`Không có ảnh cũ cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]) để xóa.`, [`${skuToProcess}`], ["gray"]);
+        }
+
+        // **Thao tác 2: Chờ input upload sẵn sàng, gán file và chờ ảnh mới hiện**
+        let imgInputTiktok = null;
+        await choDieuKien(() => {
+          imgInputTiktok = $(containerSelector)
+            .eq(i)
+            .find(".core-upload.core-upload-type-picture-card input[type='file']")[0];
+          return Boolean(imgInputTiktok);
+        }, 3000, 150);
+
+        if (!imgInputTiktok) {
+          boxLogging(`Lỗi: Không tìm thấy input upload ảnh cho biến thể "${currentVariantName}" (SKU: ${skuToProcess}).`, [`${currentVariantName}`, `${skuToProcess}`], ["red"]);
+          currentVariantContainer.css("background", "red");
+          await delay(300);
+          continue;
+        }
+
+        boxLogging(`Đang thêm ảnh mới cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy])...`, [`${skuToProcess}`], ["blue"]);
+
+        imgInputTiktok.files = dt.files;
+        imgInputTiktok.dispatchEvent(new Event("change", { bubbles: true }));
+
+        const daHienAnhMoi = await choDieuKien(() => {
+          const boxHienTai = $(containerSelector).eq(i).find("div[class ^= '_iconUploadContainer']");
+          return boxHienTai.find("img").length > 0;
+        }, 5000, 200);
+
+        if (daHienAnhMoi) {
+          currentVariantContainer.css("background", "lightgreen");
+          boxLogging(`Đã tải và hiển thị ảnh cho biến thể "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]).`, [`${skuToProcess}`], ["green"]);
+        } else {
+          currentVariantContainer.css("background", "gold");
+          boxLogging(`Đã gửi file cho "${currentVariantName}" (SKU: [copy]${skuToProcess}[/copy]) nhưng chưa thấy preview sau 5s.`, [`${skuToProcess}`], ["yellow"]);
+        }
+
+        processedCount++;
+        await delay(300);
       }
 
       boxLogging(`Đã hoàn tất thêm hình ảnh theo SKU TikTok cho ${processedCount} biến thể.`, [], ["blue"]);
